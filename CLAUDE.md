@@ -74,8 +74,8 @@ specifications. Always use the **final** Regulation numbering, not the draft-pro
 
 ## Working conventions
 
-- **Git:** "commit" means commit **and** push to `main` in the same step (no separate
-  confirmation, no feature branch/PR unless asked). Stage files explicitly — never
+- **Git:** Never commit to `main` directly — the project has multiple contributors.
+  Create a feature branch off `main`, commit there, and push the branch (open a PR only when asked). Stage files explicitly — never
   `git add -A`/`git add -u` right after an `npm install`, as it sweeps `package-lock.json`
   churn into the commit and breaks `git pull`.
 - **Schema changes** require the developer to run `npm run db:push` locally (applies the
