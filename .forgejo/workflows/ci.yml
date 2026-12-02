@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: https://github.com/actions/checkout@v7
+
+      - uses: https://github.com/actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm audit --audit-level=high
+
+      - run: npx prisma generate
+
+      - run: npm run test
+
+      - run: npm run lint -- --max-warnings 0

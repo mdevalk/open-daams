@@ -74,8 +74,8 @@ specifications. Always use the **final** Regulation numbering, not the draft-pro
 
 ## Working conventions
 
-- **Git:** "commit" means commit **and** push to `main` in the same step (no separate
-  confirmation, no feature branch/PR unless asked). Stage files explicitly — never
+- **Git:** Never commit to `main` directly — the project has multiple contributors.
+  Create a feature branch off `main`, commit there, and push the branch (open a PR only when asked). Stage files explicitly — never
   `git add -A`/`git add -u` right after an `npm install`, as it sweeps `package-lock.json`
   churn into the commit and breaks `git pull`.
 - **Schema changes** require the developer to run `npm run db:push` locally (applies the
@@ -96,10 +96,10 @@ specifications. Always use the **final** Regulation numbering, not the draft-pro
   menu. Still a documented gap for real production use: Keycloak authenticates only the closed
   set of seeded demo identities, not DigiD/eHerkenning.
 - Verify non-trivial changes with `npx tsc --noEmit` (baseline is 0 errors).
-- **CI** (`.github/workflows/ci.yml`) runs audit, prisma generate, tests and lint; `npm run ci:local`
+- **CI** (`.github/workflows/ci.yml`, mirrored in `.forgejo/workflows/ci.yml`) runs audit, prisma generate, tests and lint; `npm run ci:local`
   runs the same checks locally (minus `npm ci`). Run it after non-trivial changes; a `PreToolUse`
   hook (`.claude/hooks/ci-check.sh`) runs it before every `git push` and blocks the push on failure.
-  Keep `ci:local` in sync when `ci.yml` changes.
+  Keep both workflow files and `ci:local` in sync when either `ci.yml` changes.
 - **Security review before pushing:** a `.claude/settings.json` `PreToolUse` hook reminds
   (non-blocking) before every `git push` to run the `security-review` skill on the diff —
   especially for changes touching API routes, auth/RBAC, or permit signing
