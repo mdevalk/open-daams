@@ -169,6 +169,13 @@ async function main() {
     },
   });
 
+  // Audit logs are plain creates, so skip them on a re-seed (the prod `migrate`
+  // container seeds on every start).
+  if (await prisma.applicationLog.count({ where: { applicationId: app1.id } }) > 0) {
+    console.log('Seed complete (audit logs already present).');
+    return;
+  }
+
   // Audit logs for app1
   for (const entry of [
     { from: null, to: ApplicationStatus.DRAFT, action: 'Application created', userId: applicant1.id },
@@ -210,4 +217,9 @@ async function main() {
   console.log('Seed complete.');
 }
 
-main().catch(console.error).finally(() => prisma.$disconnect());
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

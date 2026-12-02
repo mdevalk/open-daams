@@ -5,3 +5,7 @@ src/generated
 keys
 .git
 *.tsbuildinfo
+backups
+coverage
+.scannerwork
+.venv
