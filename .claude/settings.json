@@ -20,6 +20,12 @@
           },
           {
             "type": "command",
+            "if": "Bash(git push*)",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/ci-check.sh\"",
+            "timeout": 600
+          },
+          {
+            "type": "command",
             "if": "Bash(git commit*)",
             "command": "npm run --silent requirements:coverage 2>&1 | jq -Rs '{systemMessage: (\"Requirements coverage (before commit):\\n\" + .), hookSpecificOutput: {hookEventName: \"PreToolUse\", additionalContext: (\"Requirements coverage report generated before this commit:\\n\" + .)}}'",
             "timeout": 30
