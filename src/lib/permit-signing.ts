@@ -18,7 +18,8 @@ let cachedKey: PrivateKeyJwk | null = null;
 
 function loadPrivateKeyJwk(): PrivateKeyJwk {
   if (cachedKey) return cachedKey;
-  const keyPath = process.env.PERMIT_SIGNING_KEY_PATH!;
+  const keyPath = process.env.PERMIT_SIGNING_KEY_PATH;
+  if (!keyPath) throw new Error('PERMIT_SIGNING_KEY_PATH is not set (see .env.example).');
   let raw: string;
   try {
     raw = readFileSync(keyPath, 'utf-8');
