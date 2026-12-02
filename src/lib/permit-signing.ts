@@ -1,14 +1,11 @@
 import * as ed from '@noble/ed25519';
-import { sha512 } from '@noble/hashes/sha512';
-import { concatBytes } from '@noble/hashes/utils';
+import { sha512 } from '@noble/hashes/sha2.js';
 import { readFileSync } from 'node:fs';
 import { AppealStatus, DataPermitStatus, DecisionOutcome } from '@/generated/prisma/client';
 import { formatPermitId } from './capabilities/permit-lifecycle/permit';
 
-// Required by @noble/ed25519 v2's sync sign/verify (no Web Crypto dependency).
-// sha512Sync receives the message in parts that must be hashed as one; sha512
-// itself only takes a single buffer, so multi-part calls need concatenating.
-ed.etc.sha512Sync = (...m) => sha512(m.length === 1 ? m[0] : concatBytes(...m));
+// Required by @noble/ed25519 v3's sync sign/verify (no Web Crypto dependency).
+ed.hashes.sha512 = sha512;
 
 export const SIGNING_ALGORITHM = 'Ed25519';
 
