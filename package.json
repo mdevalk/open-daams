@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "ci:local": "npm audit --audit-level=high && prisma generate && vitest run && eslint . --max-warnings 0",
     "db:generate": "prisma generate",
     "db:push": "prisma db push && prisma generate",
     "db:migrate": "prisma migrate dev",
