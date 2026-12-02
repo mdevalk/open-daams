@@ -1,8 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
 import * as ed from '@noble/ed25519';
-import { sha512 } from '@noble/hashes/sha512';
-import { concatBytes } from '@noble/hashes/utils';
+import { sha512 } from '@noble/hashes/sha2.js';
 import {
   groupDatasetsByHolder,
   canonicalPermitPayload,
@@ -17,9 +16,9 @@ import {
   type SignablePermit,
 } from '@/lib/permit-signing';
 
-// Same sha512Sync wiring permit-signing.ts itself does at module load, needed
+// Same sha512 wiring permit-signing.ts itself does at module load, needed
 // here to generate a disposable test keypair with @noble/ed25519 directly.
-ed.etc.sha512Sync = (...m) => sha512(m.length === 1 ? m[0] : concatBytes(...m));
+ed.hashes.sha512 = sha512;
 
 function toBase64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64url');
@@ -39,7 +38,7 @@ const TEST_KID = 'test-key-1';
 let testPublicKeyBase64Url: string;
 
 beforeAll(() => {
-  const privateKeyBytes = ed.utils.randomPrivateKey();
+  const privateKeyBytes = ed.utils.randomSecretKey();
   const publicKeyBytes = ed.getPublicKey(privateKeyBytes);
   testPublicKeyBase64Url = toBase64Url(publicKeyBytes);
   const jwk = { d: toBase64Url(privateKeyBytes), x: testPublicKeyBase64Url, kid: TEST_KID };
@@ -413,5 +412,30 @@ describe('signAppealDecision', () => {
 
     expect(first.signingKeyId).toBe(TEST_KID);
     expect(first.signature).toBe(second.signature);
+  });
+});
+
+describe('@noble/ed25519 upgrade compatibility', () => {
+  // Fixed vector produced with @noble/ed25519 2.3.0 + @noble/hashes 1.8.0
+  // (the versions every already-issued permit was signed with). Ed25519 is
+  // deterministic, so the current library must reproduce the exact signature
+  // and accept the old one — otherwise historical permits stop verifying.
+  const V2_VECTOR = {
+    d: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA',
+    x: 'ebVWLo_mVPlAeLES6KmLp5AfhTrmlb7X4OORC60ElmQ',
+    sig: '_FGLFNsfrlgPW1xmvVuovMl9Dv_iaDiLy58i2Wrc7DcPPH6uHyWsCqLy7Ko4Mo9o6jk_yckG78P2xvz4RWalBg',
+    message: '{"permitNumber":"DP-NL-2025-0001","version":1}',
+  };
+  const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, 'base64url'));
+  const msg = new TextEncoder().encode(V2_VECTOR.message);
+
+  it('derives the same public key and signature as the previous library version', () => {
+    const sk = fromB64(V2_VECTOR.d);
+    expect(toBase64Url(ed.getPublicKey(sk))).toBe(V2_VECTOR.x);
+    expect(toBase64Url(ed.sign(msg, sk))).toBe(V2_VECTOR.sig);
+  });
+
+  it('verifies a signature produced by the previous library version', () => {
+    expect(ed.verify(fromB64(V2_VECTOR.sig), msg, fromB64(V2_VECTOR.x))).toBe(true);
   });
 });

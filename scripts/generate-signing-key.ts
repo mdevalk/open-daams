@@ -1,12 +1,11 @@
 import 'dotenv/config';
 import * as ed from '@noble/ed25519';
-import { sha512 } from '@noble/hashes/sha512';
-import { concatBytes } from '@noble/hashes/utils';
+import { sha512 } from '@noble/hashes/sha2.js';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 
-// Required by @noble/ed25519 v2's sync sign/verify (no Web Crypto dependency).
-ed.etc.sha512Sync = (...m) => sha512(m.length === 1 ? m[0] : concatBytes(...m));
+// Required by @noble/ed25519 v3's sync sign/verify (no Web Crypto dependency).
+ed.hashes.sha512 = sha512;
 
 function toBase64Url(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('base64url');
@@ -24,7 +23,7 @@ function main() {
     process.exit(1);
   }
 
-  const privateKeyBytes = ed.utils.randomPrivateKey();
+  const privateKeyBytes = ed.utils.randomSecretKey();
   const publicKeyBytes = ed.getPublicKey(privateKeyBytes);
   const year = new Date().getFullYear();
   const kid = `hdab-nl-signing-key-${year}-v1`;
