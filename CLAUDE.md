@@ -96,10 +96,10 @@ specifications. Always use the **final** Regulation numbering, not the draft-pro
   menu. Still a documented gap for real production use: Keycloak authenticates only the closed
   set of seeded demo identities, not DigiD/eHerkenning.
 - Verify non-trivial changes with `npx tsc --noEmit` (baseline is 0 errors).
-- **CI** (`.github/workflows/ci.yml`) runs audit, prisma generate, tests and lint; `npm run ci:local`
+- **CI** (`.github/workflows/ci.yml`, mirrored in `.forgejo/workflows/ci.yml`) runs audit, prisma generate, tests and lint; `npm run ci:local`
   runs the same checks locally (minus `npm ci`). Run it after non-trivial changes; a `PreToolUse`
   hook (`.claude/hooks/ci-check.sh`) runs it before every `git push` and blocks the push on failure.
-  Keep `ci:local` in sync when `ci.yml` changes.
+  Keep both workflow files and `ci:local` in sync when either `ci.yml` changes.
 - **Security review before pushing:** a `.claude/settings.json` `PreToolUse` hook reminds
   (non-blocking) before every `git push` to run the `security-review` skill on the diff —
   especially for changes touching API routes, auth/RBAC, or permit signing
