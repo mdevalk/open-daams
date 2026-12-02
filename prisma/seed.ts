@@ -25,11 +25,24 @@ async function main() {
     update: {},
     create: { name: 'SURF Research Cloud' },
   });
-  await prisma.speOperator.upsert({
+  const speOperator = await prisma.speOperator.upsert({
     where: { name: 'HDAB-NL SPE Operations' },
     update: {},
     create: { name: 'HDAB-NL SPE Operations', speProviderId: speProvider.id },
   });
+
+  // Masterdata contacts — the permit issuance form selects its output
+  // controller from these. Contact has no natural unique key, so fixed ids
+  // make the upsert (and thus the seed) re-runnable.
+  const demoContacts = [
+    { id: 'seed-contact-umcu', name: 'Dr. L. Visser', email: 'outputcontrol@umcu.nl', role: 'PRIMARY' as const, dataUserId: dataUserIdByName['UMC Utrecht'] },
+    { id: 'seed-contact-rivm', name: 'J. Smit', email: 'outputcontrol@rivm.example', dataUserId: dataUserIdByName['RIVM'] },
+    { id: 'seed-contact-cbs', name: 'Data Services CBS', email: 'dataservices@cbs.example', role: 'PRIMARY' as const, dataHolderId: dataHolderIdByName['CBS'] },
+    { id: 'seed-contact-spe', name: 'SPE Helpdesk', email: 'spe@hdab.nl', role: 'PRIMARY' as const, speOperatorId: speOperator.id },
+  ];
+  for (const contact of demoContacts) {
+    await prisma.contact.upsert({ where: { id: contact.id }, update: {}, create: contact });
+  }
 
   const applicant1 = await prisma.user.upsert({
     where: { email: 'researcher@umcu.nl' },
