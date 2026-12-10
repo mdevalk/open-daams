@@ -40,7 +40,8 @@
   "overrides": {
     "@swc/helpers": "0.5.23",
     "uuid": "^11.1.1",
-    "effect": "^3.22.6"
+    "effect": "^3.22.6",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.4",
