@@ -1,46 +1,69 @@
 name: open-daams-prod
 
 services:
-  db:
+  daams-db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${DAAMS_DB_USER}
+      POSTGRES_PASSWORD: ${DAAMS_DB_PASSWORD}
+      POSTGRES_DB: ${DAAMS_DB_NAME}
     volumes:
-      - pgdata:/var/lib/postgresql
+      - daams_pgdata:/var/lib/postgresql
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}']
+      test: ['CMD-SHELL', 'pg_isready -U ${DAAMS_DB_USER} -d ${DAAMS_DB_NAME}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  keycloak-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${KEYCLOAK_DB_USER}
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      POSTGRES_DB: ${KEYCLOAK_DB_NAME}
+    volumes:
+      - keycloak_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${KEYCLOAK_DB_USER} -d ${KEYCLOAK_DB_NAME}']
       interval: 5s
       timeout: 5s
       retries: 10
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8
-    command: ['start-dev', '--import-realm']
+    command: ['start', '--import-realm']
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HTTP_MAX_QUEUED_REQUESTS: 1000
+      KC_HOSTNAME: http://localhost:8080
+      KC_HTTP_ENABLED: 'true'
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME}
+      KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
     ports:
       - '8080:8080'
     volumes:
-      - keycloak_data:/opt/keycloak/data
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
 
   migrate:
     build:
       context: .
       target: migrate
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql://${DAAMS_DB_USER}:${DAAMS_DB_PASSWORD}@daams-db:5432/${DAAMS_DB_NAME}
     depends_on:
-      db:
+      daams-db:
         condition: service_healthy
 
   app:
     build: .
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql://${DAAMS_DB_USER}:${DAAMS_DB_PASSWORD}@daams-db:5432/${DAAMS_DB_NAME}
       AUTH_SECRET: ${AUTH_SECRET}
       AUTH_KEYCLOAK_ID: ${AUTH_KEYCLOAK_ID}
       AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET}
@@ -63,5 +86,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
-  keycloak_data:
+  daams_pgdata:
+  keycloak_pgdata:

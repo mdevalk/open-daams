@@ -176,7 +176,10 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 Postgres isn't published to the host in this stack, so `db:backup`/`db:restore` only target the
-dev database. Keycloak still runs in `start-dev` mode.
+dev database. Keycloak runs in `start` (production) mode, backed by its own Postgres
+service (`keycloak-db`, settings `KEYCLOAK_DB_USER`/`KEYCLOAK_DB_PASSWORD`/`KEYCLOAK_DB_NAME`).
+It serves plain HTTP on `localhost:8080`; a real deployment configures its public hostname and
+TLS (or a TLS-terminating proxy with `KC_PROXY_HEADERS`).
 
 ### Backups
 
