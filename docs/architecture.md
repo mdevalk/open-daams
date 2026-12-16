@@ -197,6 +197,12 @@ script doesn't touch.
    DigiD for applicants and eHerkenning for organisations — Keycloak currently authenticates the
    same closed set of seeded demo identities uniformly, not real citizen/business identity
    providers.
+   Production uses a separate, committed `keycloak/realm-prod.json` (`docker-compose.prod.yml`):
+   no users, client secret and redirect URIs taken from `AUTH_KEYCLOAK_SECRET`/`AUTH_URL` at import,
+   `sslRequired: external`, brute-force protection, a password policy and login/admin events.
+   Keycloak imports it only on first start (an existing realm is skipped), so later changes to the
+   file must be applied by hand. Prod users are created in the Keycloak admin console and also need
+   a matching `User` row (same email) in the app database, which holds their role.
 2. **Authorisation**: ~~case-level RBAC (an applicant only sees their own applications)~~ —
    **done**: several previously fully-open routes (application detail, attachments,
    decision-card PDFs, the internal permit record) require a staff role *or* ownership of the
