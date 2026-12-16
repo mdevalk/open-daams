@@ -36,16 +36,19 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HTTP_MAX_QUEUED_REQUESTS: 1000
-      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8080}
       KC_HTTP_ENABLED: 'true'
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB_NAME}
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      # Fill the placeholders in realm-prod.json (only on first import)
+      AUTH_KEYCLOAK_SECRET: ${AUTH_KEYCLOAK_SECRET:?set AUTH_KEYCLOAK_SECRET before importing the prod realm}
+      AUTH_URL: ${AUTH_URL:?set AUTH_URL before importing the prod realm}
     ports:
       - '8080:8080'
     volumes:
-      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+      - ./keycloak/realm-prod.json:/opt/keycloak/data/import/realm-prod.json:ro
     depends_on:
       keycloak-db:
         condition: service_healthy
