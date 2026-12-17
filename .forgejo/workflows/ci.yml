@@ -5,7 +5,7 @@ on:
 
 jobs:
   test:
-    runs-on: node
+    runs-on: ubuntu
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v7
 

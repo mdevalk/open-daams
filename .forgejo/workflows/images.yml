@@ -4,12 +4,10 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-  workflow_dispatch:
 
 jobs:
   build-push:
-    # Needs the docker CLI + daemon access; change the label if this runner lacks them.
-    runs-on: node
+    runs-on: ubuntu
     steps:
       - uses: https://code.forgejo.org/actions/checkout@v7
 
@@ -29,7 +27,7 @@ jobs:
       - name: Log in to registry
         run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
 
-      # Images: <host>/<owner>/<repo>/<target>, e.g. git.int.hdab-nl.eu/wp5/open-daams/runner
+      # Images: <host>/<owner>/<repo>/<target>
       - name: Build and push
         run: |
           for target in runner migrate; do
