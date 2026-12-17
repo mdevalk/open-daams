@@ -52,7 +52,14 @@ export async function proxy(request: NextRequest) {
   // authz.ts (Next's own guidance: never rely on Proxy alone, a matcher
   // change could silently remove this coverage).
   if (!UNGATED_PATH.test(request.nextUrl.pathname)) {
-    const token = await getToken({ req: request, secret: process.env.AUTH_SECRET });
+    // Match the cookie mode Auth.js picks from AUTH_URL's protocol: over https
+    // the session cookie is `__Secure-authjs.session-token`, and the cookie name
+    // is also the decryption salt.
+    const token = await getToken({
+      req: request,
+      secret: process.env.AUTH_SECRET,
+      secureCookie: process.env.AUTH_URL?.startsWith('https://') ?? false,
+    });
     if (!token) {
       const locale = localeFromPathname(request.nextUrl.pathname);
       const signInUrl = new URL(`/${locale}/auth/signin`, request.url);
