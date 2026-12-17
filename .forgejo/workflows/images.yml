@@ -1,0 +1,39 @@
+name: Docker images
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+jobs:
+  build-push:
+    runs-on: ubuntu
+    steps:
+      - uses: https://code.forgejo.org/actions/checkout@v7
+
+      - name: Compute image names and tags
+        run: |
+          registry="${FORGEJO_SERVER_URL#*://}"
+          repo="$(echo "$FORGEJO_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          tags="sha-$(echo "$FORGEJO_SHA" | cut -c1-7)"
+          case "$FORGEJO_REF" in
+            refs/tags/v*) tags="$tags $FORGEJO_REF_NAME latest" ;;
+            refs/heads/main) tags="$tags main" ;;
+          esac
+          echo "REGISTRY=$registry" >> "$FORGEJO_ENV"
+          echo "IMAGE_BASE=$registry/$repo" >> "$FORGEJO_ENV"
+          echo "TAGS=$tags" >> "$FORGEJO_ENV"
+
+      - name: Log in to registry
+        run: echo "${{ secrets.REGISTRY_TOKEN }}" | docker login "$REGISTRY" -u "${{ secrets.REGISTRY_USER }}" --password-stdin
+
+      # Images: <host>/<owner>/<repo>/<target>
+      - name: Build and push
+        run: |
+          for target in runner migrate; do
+            name="$IMAGE_BASE/$target"
+            args=""
+            for t in $TAGS; do args="$args -t $name:$t"; done
+            docker build --target "$target" $args .
+            for t in $TAGS; do docker push "$name:$t"; done
+          done
